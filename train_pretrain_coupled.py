@@ -204,7 +204,7 @@ class VerifTrain:
          
 
 if __name__ == "__main__":
+    from args import build_parser, apply_overrides
+    apply_overrides(config, build_parser().parse_args())
     t = VerifTrain()
     t.train()
-
-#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

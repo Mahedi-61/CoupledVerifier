@@ -10,8 +10,21 @@ from nets.efficientnet_v2 import EfficientNet
 from nets import mapper
 
 
+_VALID_ARCHS = {"A1", "A2", "A3", "A4", "A5"}
+
+def _get_arch(w_name):
+    """Return the architecture token (A1–A5) from any segment of w_name."""
+    for seg in w_name.split("_"):
+        if seg in _VALID_ARCHS:
+            return seg
+    raise ValueError(
+        f"No architecture code found in w_name='{w_name}'. "
+        "Expected one of A1, A2, A3, A4, A5 as a '_'-separated segment."
+    )
+
+
 def get_model(w_name, img_dim):
-    network_arch = w_name.split("_")[-1]
+    network_arch = _get_arch(w_name)
 
     if network_arch == "A1":
         net_photo = mapper.Mapper(pre_network="resnet18", 
@@ -33,11 +46,18 @@ def get_model(w_name, img_dim):
         net_print = resnet_unet.ResNetUNet(img_dim = img_dim, out_dim=config.feature_dim) 
 
     elif network_arch == "A5":
-        net_photo = mapper.Mapper(pre_network="densenet", 
-                            img_dim = img_dim,  out_dim=config.feature_dim) 
+        net_photo = mapper.Mapper(pre_network="densenet",
+                            img_dim = img_dim,  out_dim=config.feature_dim)
 
-        net_print = mapper.Mapper(pre_network="densenet", 
-                            img_dim = img_dim,  out_dim=config.feature_dim) 
+        net_print = mapper.Mapper(pre_network="densenet",
+                            img_dim = img_dim,  out_dim=config.feature_dim)
+
+    else:
+        raise ValueError(
+            f"Unknown architecture code '{network_arch}' in w_name='{w_name}'. "
+            "Valid suffixes: A1 (ResNet-18), A2 (AttU-Net), A3 (EfficientNet-V2), "
+            "A4 (ResNet-UNet), A5 (DenseNet)."
+        )
 
     # load in GPU and do parallel
     net_photo.to(config.device)
@@ -51,14 +71,19 @@ def get_model(w_name, img_dim):
 
 
 def get_one_model(w_name, img_dim):
-    network_arch = w_name.split("_")[-1]
+    network_arch = _get_arch(w_name)
 
     if network_arch == "A1":
         net_print = resnet.get_model(img_dim = img_dim, out_dim=config.feature_dim)
-                            
 
     elif network_arch == "A5":
-        net_print = densenet.get_model(img_dim = img_dim, out_dim=config.feature_dim) 
+        net_print = densenet.get_model(img_dim = img_dim, out_dim=config.feature_dim)
+
+    else:
+        raise ValueError(
+            f"Unknown architecture code '{network_arch}' in w_name='{w_name}'. "
+            "Valid suffixes for get_one_model: A1 (ResNet-18), A5 (DenseNet)."
+        )
 
     # load in GPU and do parallel
     net_print.to(config.device)
@@ -70,7 +95,7 @@ def get_one_model(w_name, img_dim):
 
 
 def get_one_model_full(w_name, img_dim):
-    network_arch = w_name.split("_")[-1]
+    network_arch = _get_arch(w_name)
 
     if network_arch == "A1":
         net_print = mapper.Mapper(pre_network="resnet18", 
@@ -78,8 +103,14 @@ def get_one_model_full(w_name, img_dim):
                             
 
     elif network_arch == "A5":
-        net_print = mapper.Mapper(pre_network="densenet", 
-                            img_dim = img_dim,  out_dim=config.feature_dim) 
+        net_print = mapper.Mapper(pre_network="densenet",
+                            img_dim = img_dim,  out_dim=config.feature_dim)
+
+    else:
+        raise ValueError(
+            f"Unknown architecture code '{network_arch}' in w_name='{w_name}'. "
+            "Valid suffixes for get_one_model_full: A1 (ResNet-18), A5 (DenseNet)."
+        )
 
     # load in GPU and do parallel
     net_print.to(config.device)
@@ -140,8 +171,7 @@ def load_saved_model_for_finetuing(net_photo, net_print, disc_photo, disc_print,
 
         if partial_finetune == True:
             if config.num_join_fingers >=1:
-                print("Allah help me")
-                network_arch = config.save_w_name.split("_")[-1]
+                network_arch = _get_arch(config.save_w_name)
 
                 if network_arch == "A1":
                     # setting generator gradient false
@@ -199,7 +229,7 @@ def load_saved_model_for_finetuing(net_photo, net_print, disc_photo, disc_print,
 
 def compatible_load(checkpoint, net_photo, net_print, disc_photo, 
                                     disc_print, w_name, is_disc_load=True):
-    network_arch = w_name.split("_")[-1]
+    network_arch = _get_arch(w_name)
 
     if network_arch == "A1":
         # photo
@@ -381,7 +411,7 @@ def load_single_model_for_finetuing_coupled(net_print, disc_print):
         loaded_model_file = os.path.join(save_w_dir, "best_model_000.pth")
         checkpoint = torch.load(loaded_model_file)
         net_print.load_state_dict(checkpoint["net_print"])
-        disc_print.load_state_dict(check["disc_print"])
+        disc_print.load_state_dict(checkpoint["disc_print"])
    
 
 class FingerIdentity(nn.Module):

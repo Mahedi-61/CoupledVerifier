@@ -1,7 +1,33 @@
 import numpy as np 
 import torch
 from torch.utils.data import DataLoader 
-import config 
+import config
+
+# Apply CLI overrides before the dataset-conditional imports below
+if __name__ == "__main__":
+    from args import build_parser, apply_overrides
+    _p = build_parser()
+    _p.add_argument("--do_test", action="store_true", default=False,
+                    help="Run in test mode (default: train mode)")
+    _p.add_argument("--no_load", dest="is_load", action="store_false", default=True,
+                    help="Skip loading a saved fusion model checkpoint")
+    _p.add_argument("--save_fusion_model", dest="is_save_model_local",
+                    action="store_true", default=False,
+                    help="Save the fusion model after each epoch")
+    _p.add_argument("--num_fusion_models", type=int, default=10,
+                    help="Number of per-epoch backbone models to fuse")
+    _args = _p.parse_args()
+    apply_overrides(config, _args)
+    num_fusion_models = _args.num_fusion_models
+    do_test          = _args.do_test
+    is_load          = _args.is_load
+    is_save_model    = _args.is_save_model_local
+else:
+    num_fusion_models = 10
+    do_test           = True
+    is_load           = True
+    is_save_model     = False
+
 from model import *
 import os
 from  torch.optim.lr_scheduler import ExponentialLR
@@ -9,16 +35,12 @@ from  torch.optim.lr_scheduler import ExponentialLR
 if config.dataset_name == "wvu_old":
     from utils_wvu_old import *
 elif config.dataset_name == "wvu_new":
-    from utils_wvu_new import * 
+    from utils_wvu_new import *
 
-
-num_fusion_models = 10
-do_test = True # for testing
-is_load = True # for loading
-is_save_model = False    
-
-if do_test == False: import dataset_wvu
-elif do_test == True: import dataset_wvu_test
+if not do_test:
+    import dataset_wvu
+else:
+    import dataset_wvu_test
 
 
 class ModelFusion:

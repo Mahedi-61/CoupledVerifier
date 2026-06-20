@@ -1,7 +1,13 @@
 import numpy as np 
 import torch
 from torch.utils.data import DataLoader 
-import config 
+import config
+
+# Apply CLI overrides before the dataset-conditional import below
+if __name__ == "__main__":
+    from args import build_parser, apply_overrides
+    apply_overrides(config, build_parser().parse_args())
+
 from model import *
 import os
 import dataset_wvu_test
@@ -9,7 +15,7 @@ import dataset_wvu_test
 if config.dataset_name == "wvu_old":
     from utils_wvu_old import *
 elif config.dataset_name == "wvu_new":
-    from utils_wvu_new import * 
+    from utils_wvu_new import *
 
 
 class VerifTest:

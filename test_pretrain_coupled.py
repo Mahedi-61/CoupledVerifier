@@ -105,6 +105,8 @@ def simple_average(ls_each_finger_dist):
 
 
 if __name__ == "__main__":
+    from args import build_parser, apply_overrides
+    apply_overrides(config, build_parser().parse_args())
     v = VerifTest()
     """
     for i in range(101):

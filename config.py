@@ -128,13 +128,12 @@ elif dataset_name == "pretrain":
     w_dir = os.path.join(pretrain_weights_dir, w_name)
 
 
-if w_name.split("_")[-1] == "A1":
+_arch = next((s for s in w_name.split("_") if s in {"A1","A2","A3","A4","A5"}), "")
+if _arch == "A1":
     model_file = os.path.join(w_dir, "model_res18_m%d_" %margin)
-
-if w_name.split("_")[-1] == "A2":
+elif _arch == "A2":
     model_file = os.path.join(w_dir, "model_atten_m%d_" %margin)
-
-if w_name.split("_")[-1] == "A5":
+elif _arch == "A5":
     model_file = os.path.join(w_dir, "model_dense_m%d_" %margin)
 
 best_model = os.path.join(w_dir, "best_model_" )
